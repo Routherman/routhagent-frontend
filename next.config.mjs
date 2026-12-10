@@ -1,9 +1,9 @@
-const defaultBackend = 'https://rick-going-firewall-tee.trycloudflare.com';
+const defaultBackend = 'https://convenient-excessive-valves-uni.trycloudflare.com';
 let BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || defaultBackend).trim().replace(/\/+$/, '');
 const isVercelBuild = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 if (
   BACKEND_URL.includes('ngrok') ||
-  (BACKEND_URL.includes('trycloudflare.com') && !BACKEND_URL.includes('rick-going-firewall-tee')) ||
+  (BACKEND_URL.includes('trycloudflare.com') && !BACKEND_URL.includes('convenient-excessive-valves-uni')) ||
   (isVercelBuild && (BACKEND_URL.includes('localhost') || BACKEND_URL.includes('127.0.0.1')))
 ) {
   BACKEND_URL = defaultBackend;
