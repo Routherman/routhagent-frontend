@@ -1,11 +1,11 @@
-const defaultBackend = 'https://cleveland-lopez-mattress-lie.trycloudflare.com';
+const defaultBackend = 'https://allowing-somebody-missouri-continues.trycloudflare.com';
 let rawUrl = (process.env.NEXT_PUBLIC_API_URL || defaultBackend).trim().replace(/\/+$/, '');
 
 // Si estamos navegando en localhost, usar http://localhost:8080 directamente para máxima velocidad y evitar depender del túnel
 if (typeof window !== 'undefined') {
   const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   if (isLocalHost) {
-    if (!rawUrl.includes('cleveland-lopez-mattress-lie') && !rawUrl.includes('127.0.0.1')) {
+    if (!rawUrl.includes('allowing-somebody-missouri-continues') && !rawUrl.includes('127.0.0.1')) {
       rawUrl = 'http://localhost:8080';
     }
   } else if (rawUrl.includes('localhost') || rawUrl.includes('127.0.0.1')) {
@@ -14,7 +14,7 @@ if (typeof window !== 'undefined') {
 }
 
 // Si la URL apunta a ngrok o a cualquier túnel de trycloudflare que no sea el túnel activo actual, usar defaultBackend
-if (rawUrl.includes('ngrok') || (rawUrl.includes('trycloudflare.com') && !rawUrl.includes('cleveland-lopez-mattress-lie'))) {
+if (rawUrl.includes('ngrok') || (rawUrl.includes('trycloudflare.com') && !rawUrl.includes('allowing-somebody-missouri-continues'))) {
   rawUrl = defaultBackend;
 }
 
