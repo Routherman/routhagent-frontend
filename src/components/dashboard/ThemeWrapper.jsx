@@ -21,6 +21,9 @@ export default function ThemeWrapper({ children }) {
     const [joining, setJoining] = useState(false);
     const [joinError, setJoinError] = useState('');
     const [checkingStatus, setCheckingStatus] = useState(false);
+    // true cuando el servidor del CRM no responde (caído, túnel cortado): no es lo mismo que
+    // "no tenés empresa", así que no hay que pedir el código.
+    const [connError, setConnError] = useState(false);
 
     useEffect(() => {
         if (isLoaded && !user) {
@@ -67,8 +70,12 @@ export default function ThemeWrapper({ children }) {
                 }
             } else if (res.ok) {
                 data = await res.json();
+            } else {
+                // 5xx o 502/530 del túnel: el servidor no está disponible
+                throw new Error(`HTTP ${res.status}`);
             }
 
+            setConnError(false);
             if (data) {
                 setDbUser(data);
                 if (data.codigo_empresa && data.rol_id) {
@@ -81,6 +88,7 @@ export default function ThemeWrapper({ children }) {
             }
         } catch (err) {
             console.error('Error verificando acceso de usuario:', err);
+            setConnError(true);
         } finally {
             setDbLoading(false);
             setCheckingStatus(false);
@@ -96,13 +104,13 @@ export default function ThemeWrapper({ children }) {
     useEffect(() => {
         if (!isLoaded || !user || dbLoading) return;
         const isApproved = Boolean(dbUser?.codigo_empresa && dbUser?.rol_id);
-        if (isApproved) return;
+        if (isApproved && !connError) return;
 
         const timer = setInterval(() => {
             fetchAndVerifyUser(true);
         }, 5000);
         return () => clearInterval(timer);
-    }, [isLoaded, user, dbLoading, dbUser?.codigo_empresa, dbUser?.rol_id, fetchAndVerifyUser]);
+    }, [isLoaded, user, dbLoading, dbUser?.codigo_empresa, dbUser?.rol_id, connError, fetchAndVerifyUser]);
 
     const handleJoinCompany = async (e) => {
         e.preventDefault();
@@ -190,6 +198,27 @@ export default function ThemeWrapper({ children }) {
                     <p className="text-xs text-slate-400">Iniciá sesión con tu cuenta autorizada para ingresar al panel.</p>
                 </div>
                 <SignIn routing="hash" fallbackRedirectUrl={pathname || '/dashboard'} />
+            </div>
+        );
+    }
+
+    // Servidor sin respuesta: avisar y reintentar solo (cada 5 s), sin pedir el ID de Empresa.
+    if (connError && !dbUser?.codigo_empresa) {
+        return (
+            <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#060911] text-slate-300 p-4 font-sans gap-4 text-center">
+                <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
+                <h1 className="text-lg font-bold text-white">No se pudo conectar con el servidor del CRM</h1>
+                <p className="text-xs text-slate-400 max-w-sm">
+                    Reintentando automáticamente… Si sigue así unos minutos, el servidor puede estar apagado.
+                    No hace falta volver a ingresar el ID de Empresa.
+                </p>
+                <button
+                    onClick={() => fetchAndVerifyUser(false)}
+                    disabled={checkingStatus}
+                    className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm text-white disabled:opacity-50"
+                >
+                    <RefreshCw className={`w-4 h-4 ${checkingStatus ? 'animate-spin' : ''}`} /> Reintentar ahora
+                </button>
             </div>
         );
     }
