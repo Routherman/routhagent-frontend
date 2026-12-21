@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { api, ErrorApi } from '../../lib/academia/api'
 import { RUTAS, reloj } from '../../lib/academia/formato'
-import type { Logro, RespuestaAbrir } from '../../lib/academia/tipos'
+import type { CuestionarioResumen, Logro, RespuestaAbrir } from '../../lib/academia/tipos'
 import Reproductor from './Reproductor'
 import estilos from './academia.module.css'
 
@@ -16,6 +16,7 @@ export default function PaginaClase({ claseId }: { claseId: number }) {
   const [error, setError] = useState<string | null>(null)
   const [marcada, setMarcada] = useState(false)
   const [logro, setLogro] = useState<Logro | null>(null)
+  const [cuestionario, setCuestionario] = useState<CuestionarioResumen | null>(null)
   // En desarrollo, React (StrictMode) monta dos veces: sin esta guarda cada
   // visita contaría dos aperturas y abriría dos sesiones.
   const pedida = useRef<number | null>(null)
@@ -29,6 +30,8 @@ export default function PaginaClase({ claseId }: { claseId: number }) {
         setDatos(d)
         setMarcada(d.progreso.marcada)
       })
+      .then(() => api.cuestionarios())
+      .then((r) => setCuestionario(r.cuestionarios.find((q) => q.claseId === claseId) ?? null))
       .catch((e) => {
         if (e instanceof ErrorApi && e.status === 401) setError('Iniciá sesión para ver la clase.')
         else if (e instanceof ErrorApi && e.status === 404) setError('Esta clase no existe o no está publicada.')
@@ -68,6 +71,26 @@ export default function PaginaClase({ claseId }: { claseId: number }) {
           {logro && (
             <div className={estilos.logro} role="status">
               <strong>¡{logro.nombre}!</strong> {logro.detalle}.
+            </div>
+          )}
+          {cuestionario && (
+            <div className={cuestionario.aprobado ? estilos.logro : estilos.aviso}>
+              <div>
+                <strong>Cuestionario de esta clase</strong> · {cuestionario.total} preguntas, se aprueba con{' '}
+                {cuestionario.minimoCorrectas}.
+                {cuestionario.intentos > 0 && (
+                  <span className={estilos.tenue}>
+                    {' '}
+                    {cuestionario.aprobado ? 'Ya lo aprobaste' : 'Todavía no lo aprobaste'} (mejor resultado {cuestionario.mejor}/
+                    {cuestionario.total}, {cuestionario.intentos} {cuestionario.intentos === 1 ? 'intento' : 'intentos'}).
+                  </span>
+                )}
+                <div className={estilos.filaAcciones}>
+                  <Link href={RUTAS.cuestionario(cuestionario.id)} className={cuestionario.aprobado ? estilos.botonSecundario : estilos.boton}>
+                    {cuestionario.intentos === 0 ? 'Rendir cuestionario' : cuestionario.aprobado ? 'Rendir de nuevo' : 'Volver a intentar'}
+                  </Link>
+                </div>
+              </div>
             </div>
           )}
           {datos.clase.descripcion && <p className={estilos.descripcion}>{datos.clase.descripcion}</p>}

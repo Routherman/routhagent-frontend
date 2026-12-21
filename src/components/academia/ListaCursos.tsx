@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ErrorApi } from '../../lib/academia/api'
 import { RUTAS, TEXTO_ESTADO_CLASE, duracionCorta, reloj } from '../../lib/academia/formato'
-import type { Clase, Curso, Logro, Yo } from '../../lib/academia/tipos'
+import type { Clase, CuestionarioResumen, Curso, Logro, Yo } from '../../lib/academia/tipos'
 import AdminCatalogo from './AdminCatalogo'
 import estilos from './academia.module.css'
 
@@ -16,6 +16,7 @@ export default function ListaCursos() {
   const [error, setError] = useState<string | null>(null)
   const [logro, setLogro] = useState<Logro | null>(null)
   const [mostrarAdmin, setMostrarAdmin] = useState(false)
+  const [cuestionarios, setCuestionarios] = useState<CuestionarioResumen[]>([])
 
   const cargar = useCallback(() => {
     Promise.all([api.cursos(), api.yo()])
@@ -24,6 +25,11 @@ export default function ListaCursos() {
         setYo(y)
       })
       .catch((e) => setError(e instanceof ErrorApi && e.status === 401 ? 'Iniciá sesión para ver la academia.' : 'No se pudo cargar la academia.'))
+    // Los cuestionarios son un agregado: si fallan, la academia se ve igual.
+    api
+      .cuestionarios()
+      .then((r) => setCuestionarios(r.cuestionarios))
+      .catch(() => setCuestionarios([]))
   }, [])
 
   useEffect(() => {
@@ -120,6 +126,18 @@ export default function ListaCursos() {
                     <span className={estilos.tenue}>{cl.duracionS ? reloj(cl.duracionS) : ''}</span>
                     <span className={`${estilos.etiqueta} ${estilos[`estado_${cl.progreso.estado}`] ?? ''}`}>
                       {TEXTO_ESTADO_CLASE[cl.progreso.estado]}
+                      {(() => {
+                        const q = cuestionarios.find((c) => c.claseId === cl.id)
+                        if (!q) return null
+                        return (
+                          <>
+                            {' · '}
+                            <Link href={RUTAS.cuestionario(q.id)} className={estilos.nombreClase}>
+                              {q.aprobado ? '✓ cuestionario' : q.intentos > 0 ? `cuestionario ${q.mejor}/${q.total}` : 'rendir cuestionario'}
+                            </Link>
+                          </>
+                        )
+                      })()}
                     </span>
                   </li>
                 ))}

@@ -1,4 +1,4 @@
-import type { EstadoClase, EstadoPractica } from './tipos'
+import type { EstadoClase, EstadoPractica, NivelInteres } from './tipos'
 
 /** Dónde viven las páginas. Si las montás en otra ruta, cambiá solo esto. */
 export const RUTAS = {
@@ -7,6 +7,8 @@ export const RUTAS = {
   practicas: '/dashboard/academia/practicas',
   equipo: '/dashboard/academia/equipo',
   corregir: '/dashboard/academia/equipo/practicas',
+  cuestionario: (id: number) => `/dashboard/academia/cuestionario/${id}`,
+  resultados: '/dashboard/academia/equipo/cuestionarios',
   /**
    * Link al trabajo de una práctica dentro del sistema (su herramienta real).
    * Devolver null si no hay pantalla para verlo.
@@ -58,4 +60,19 @@ export const TEXTO_ESTADO_PRACTICA: Record<EstadoPractica, string> = {
   entregado: 'Entregada, a corregir',
   aprobado: 'Aprobada',
   rehacer: 'A rehacer',
+}
+
+export const TEXTO_NIVEL: Record<NivelInteres, string> = {
+  alto: 'Interés alto',
+  medio: 'Interés medio',
+  bajo: 'Interés bajo',
+  'sin-empezar': 'Sin empezar',
+}
+
+/** Fecha y hora cortas: "21 dic 17:40". */
+export function fechaHora(v: number | string | null | undefined): string {
+  if (v == null) return '—'
+  const d = new Date(v)
+  if (Number.isNaN(d.getTime())) return '—'
+  return `${d.toLocaleDateString('es', { day: '2-digit', month: 'short' })} ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
 }

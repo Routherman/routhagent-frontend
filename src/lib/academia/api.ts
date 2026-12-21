@@ -16,14 +16,19 @@
 
 import { API_URL } from '@/config/api'
 import type {
+  CuestionarioResumen,
   Curso,
+  DetalleIntento,
   Entrega,
   EntregaACorregir,
   Enunciado,
   Latido,
   Proveedor,
   RespuestaAbrir,
+  RespuestaIniciar,
   RespuestaMarca,
+  ResultadoEnvio,
+  ResultadoEquipo,
   Tablero,
   Yo,
 } from './tipos'
@@ -147,6 +152,20 @@ export const api = {
 
   corregir: (datos: { usuarioId: string; ejercicio: number; resultado: 'aprobado' | 'rehacer'; devolucion?: string }) =>
     pedir<{ entrega: Entrega }>('/practicas/corregir', { method: 'POST', body: json(datos) }),
+
+  cuestionarios: () => pedir<{ cuestionarios: CuestionarioResumen[] }>('/cuestionarios'),
+
+  iniciarCuestionario: (id: number) => pedir<RespuestaIniciar>(`/cuestionarios/${id}/iniciar`, { method: 'POST' }),
+
+  enviarCuestionario: (intentoId: number, respuestas: Record<number, string | null>) =>
+    pedir<ResultadoEnvio>(`/cuestionarios/intentos/${intentoId}/enviar`, { method: 'POST', body: json({ respuestas }) }),
+
+  intento: (intentoId: number) => pedir<DetalleIntento>(`/cuestionarios/intentos/${intentoId}`),
+
+  resultadosCuestionarios: (cuestionarioId?: number) =>
+    pedir<{ resultados: ResultadoEquipo[] }>(
+      `/cuestionarios/resultados${cuestionarioId ? `?cuestionarioId=${cuestionarioId}` : ''}`,
+    ),
 
   tablero: (incluirNoSeguidos = false) => pedir<Tablero>(`/tablero${incluirNoSeguidos ? '?todos=1' : ''}`),
 

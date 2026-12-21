@@ -8,20 +8,26 @@
 //   · Mirado    — reproducción real (+ "N salteadas" si arrastró la barra)
 //   · Clases    — abiertas (+ "N completas")
 //   · Marcadas  — lo que la persona dice haber visto
-//   · Prácticas — lo único donde produce algo. Es lo que ordena la tabla.
+//   · Prácticas — lo único donde produce algo.
+//   · Cuestionarios — aprobados, intentos y tiempo que le llevaron.
+//
+// Además, el PUNTAJE de la Academia (0-100, lo calcula el servidor) resume
+// todo eso para ordenar y filtrar a quienes de verdad se están formando.
 // ============================================================================
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api, ErrorApi } from '../../lib/academia/api'
-import { RUTAS, fechaCorta } from '../../lib/academia/formato'
-import type { Tablero } from '../../lib/academia/tipos'
+import { RUTAS, TEXTO_NIVEL, duracionCorta, fechaCorta } from '../../lib/academia/formato'
+import type { NivelInteres, Tablero } from '../../lib/academia/tipos'
 import estilos from './academia.module.css'
 
 export default function TableroEquipo() {
   const [datos, setDatos] = useState<Tablero | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [todos, setTodos] = useState(false)
+  const [orden, setOrden] = useState<'puntaje' | 'practicas'>('puntaje')
+  const [nivel, setNivel] = useState<NivelInteres | 'todos'>('todos')
 
   useEffect(() => {
     let activo = true
@@ -45,6 +51,15 @@ export default function TableroEquipo() {
     }
   }, [todos])
 
+  const filas = useMemo(() => {
+    if (!datos) return []
+    const lista = nivel === 'todos' ? datos.filas : datos.filas.filter((f) => f.academia?.nivel === nivel)
+    // El servidor ya las manda ordenadas por prácticas; el puntaje se ordena acá.
+    return orden === 'puntaje'
+      ? [...lista].sort((a, b) => (b.academia?.puntaje ?? 0) - (a.academia?.puntaje ?? 0))
+      : lista
+  }, [datos, orden, nivel])
+
   if (error) return <div className={estilos.raiz}><p className={estilos.textoError}>{error}</p></div>
   if (!datos) return <div className={estilos.raiz}><p className={estilos.tenue}>Cargando…</p></div>
 
@@ -62,6 +77,24 @@ export default function TableroEquipo() {
           {datos.practicasACorregir === 0 && (
             <Link href={RUTAS.corregir} className={estilos.botonSecundario}>Prácticas del equipo</Link>
           )}
+          <Link href={RUTAS.resultados} className={estilos.botonSecundario}>Respuestas de cuestionarios</Link>
+          <label className={estilos.filtro}>
+            Ordenar por{' '}
+            <select value={orden} onChange={(e) => setOrden(e.target.value as 'puntaje' | 'practicas')}>
+              <option value="puntaje">Puntaje</option>
+              <option value="practicas">Prácticas</option>
+            </select>
+          </label>
+          <label className={estilos.filtro}>
+            Mostrar{' '}
+            <select value={nivel} onChange={(e) => setNivel(e.target.value as NivelInteres | 'todos')}>
+              <option value="todos">Todos</option>
+              <option value="alto">{TEXTO_NIVEL.alto}</option>
+              <option value="medio">{TEXTO_NIVEL.medio}</option>
+              <option value="bajo">{TEXTO_NIVEL.bajo}</option>
+              <option value="sin-empezar">{TEXTO_NIVEL['sin-empezar']}</option>
+            </select>
+          </label>
           <label className={estilos.filtro}>
             <input
               type="checkbox"
@@ -76,6 +109,7 @@ export default function TableroEquipo() {
         </div>
       </header>
 
+      {datos.filas.length > 0 && filas.length === 0 && <p className={estilos.aviso}>Nadie en ese nivel.</p>}
       {datos.filas.length === 0 && datos.alcance === 'equipo' && (
         <p className={estilos.aviso}>Todavía no tenés personas asignadas a tu equipo.</p>
       )}
@@ -94,6 +128,8 @@ export default function TableroEquipo() {
           <thead>
             <tr>
               <th>Persona</th>
+              <th title="Clases 40 + cuestionarios 40 + prácticas 20">Puntaje</th>
+              <th>Cuestionarios</th>
               <th>Prácticas</th>
               <th>Mirado</th>
               <th>Clases abiertas</th>
@@ -102,11 +138,40 @@ export default function TableroEquipo() {
             </tr>
           </thead>
           <tbody>
-            {datos.filas.map((f) => {
+            {filas.map((f) => {
               const empezoPracticas = f.aprobadas + f.entregadas + f.rehacer + f.aMedias > 0
               return (
                 <tr key={f.usuarioId} className={f.sinActividad ? estilos.filaInactiva : undefined}>
                   <td><strong>{f.nombre}</strong></td>
+                  <td>
+                    {f.academia ? (
+                      <span
+                        title={`Clases ${f.academia.detalle.clases}/40 · Cuestionarios ${f.academia.detalle.cuestionarios}/40 · Prácticas ${f.academia.detalle.practicas}/20`}
+                      >
+                        <span className={estilos.puntaje}>{f.academia.puntaje}</span>
+                        <span className={`${estilos.etiqueta} ${estilos[`nivel_${f.academia.nivel}`] ?? ''}`}>
+                          {TEXTO_NIVEL[f.academia.nivel]}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className={estilos.tenue}>—</span>
+                    )}
+                  </td>
+                  <td>
+                    {f.academia && f.academia.cuestionariosRendidos > 0 ? (
+                      <>
+                        <span className={f.academia.cuestionariosAprobados > 0 ? estilos.fuerte : undefined}>
+                          {f.academia.cuestionariosAprobados}/{f.academia.cuestionariosTotal} aprobados
+                        </span>
+                        <span className={estilos.detalle}>
+                          {' '}· {f.academia.intentosCuestionarios} {f.academia.intentosCuestionarios === 1 ? 'intento' : 'intentos'}
+                          {f.academia.segundosCuestionarios > 0 && <> · {duracionCorta(f.academia.segundosCuestionarios)}</>}
+                        </span>
+                      </>
+                    ) : (
+                      <span className={estilos.tenue}>sin rendir</span>
+                    )}
+                  </td>
                   {/* Aprobadas sobre el total y no "hizo / no hizo": mirar se
                       puede fingir dejando el video correr; un trabajo entregado
                       y corregido, no. */}
@@ -149,8 +214,10 @@ export default function TableroEquipo() {
       </div>
 
       <p className={estilos.nota}>
-        Alguien con muchas marcadas y ninguna abierta no está mintiendo necesariamente: pudo haber visto los cursos antes
-        de que existiera este reproductor. Por eso las señales se muestran juntas y no se suman en un solo número.
+        El puntaje (0 a 100) suma clases vistas (40: completas por tiempo real valen 1, marcadas sin verificar valen
+        media), cuestionarios (40: aprobado vale 1, rendido sin aprobar suma parcial) y prácticas aprobadas (20). Interés
+        alto desde 70, medio desde 40. Es un resumen para ordenar: las columnas de al lado muestran el porqué. Alguien con
+        muchas marcadas y ninguna abierta pudo haber visto los cursos antes de que existiera este reproductor.
       </p>
     </div>
   )

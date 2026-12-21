@@ -138,6 +138,106 @@ export interface FilaTablero {
   aMedias: number
   ultimaVezMs: number | null
   sinActividad: boolean
+  academia?: PuntajeAcademia
+}
+
+export type NivelInteres = 'alto' | 'medio' | 'bajo' | 'sin-empezar'
+
+export interface PuntajeAcademia {
+  /** 0 a 100: clases 40 + cuestionarios 40 + prácticas 20. */
+  puntaje: number
+  nivel: NivelInteres
+  detalle: { clases: number; cuestionarios: number; practicas: number }
+  cuestionariosTotal: number
+  cuestionariosAprobados: number
+  cuestionariosRendidos: number
+  intentosCuestionarios: number
+  segundosCuestionarios: number
+  ultimoCuestionarioMs: number | null
+}
+
+// ── Cuestionarios ──────────────────────────────────────────────────────────
+
+export interface OpcionPregunta {
+  letra: string
+  texto: string
+}
+
+export interface PreguntaCuestionario {
+  id: number
+  orden: number
+  texto: string
+  opciones: OpcionPregunta[]
+}
+
+export interface IntentoCuestionario {
+  id: number
+  cuestionarioId: number
+  iniciadoAt: string | null
+  enviadoAt: string | null
+  duracionS: number | null
+  correctas: number | null
+  total: number | null
+  aprobado: boolean | null
+}
+
+export interface CuestionarioResumen {
+  id: number
+  slug: string
+  nombre: string
+  descripcion: string | null
+  cursoId: number | null
+  claseId: number | null
+  total: number
+  minimoCorrectas: number
+  exigirCriticas: boolean
+  intentos: number
+  aprobado: boolean
+  mejor: number
+  ultimo: IntentoCuestionario | null
+}
+
+export interface RespuestaIniciar {
+  intento: IntentoCuestionario
+  cuestionario: {
+    id: number
+    nombre: string
+    descripcion: string | null
+    total: number
+    minimoCorrectas: number
+    exigirCriticas: boolean
+  }
+  preguntas: PreguntaCuestionario[]
+}
+
+export interface ResultadoEnvio {
+  correctas: number
+  total: number
+  minimoCorrectas: number
+  aprobado: boolean
+  duracionS: number
+  criticasMal: number
+  detalle: { preguntaId: number; correcta: boolean }[]
+}
+
+export interface DetalleIntento {
+  intento: IntentoCuestionario & { usuarioId: string; nombre: string | null; cuestionario: string }
+  respuestas: {
+    preguntaId: number
+    texto: string
+    opciones: OpcionPregunta[]
+    elegida: string | null
+    bien: boolean
+    /** Solo lo ve quien corrige (admin / líder). */
+    correcta?: string
+    critica?: boolean
+  }[]
+}
+
+export interface ResultadoEquipo extends IntentoCuestionario {
+  usuarioId: string
+  nombre: string
+  cuestionario: string
 }
 
 export interface Tablero {

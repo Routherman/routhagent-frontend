@@ -211,3 +211,28 @@
 @media (prefers-reduced-motion: reduce) {
   .barra > div, .boton, .botonSecundario { transition: none; }
 }
+
+/* Cuestionarios */
+.pregunta { margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--ac-borde); }
+.pregunta:first-of-type { border-top: 0; padding-top: 0; }
+.pregunta p { margin: 0 0 8px; font-weight: 600; }
+.opcion {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  margin: 6px 0;
+  border: 1px solid var(--ac-borde);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.opcion input { margin-top: 3px; }
+.opcionElegida { border-color: var(--ac-acento); }
+.opcionBien { border-color: var(--ac-ok); }
+.opcionMal { border-color: var(--ac-error); }
+.marcaBien { color: var(--ac-ok); font-weight: 700; }
+.marcaMal { color: var(--ac-error); font-weight: 700; }
+.nivel_alto { color: var(--ac-ok); border-color: currentColor; }
+.nivel_medio { color: var(--ac-acento); border-color: currentColor; }
+.nivel_bajo { color: var(--ac-alerta); border-color: currentColor; }
+.puntaje { font-size: 1.1rem; font-weight: 700; margin-right: 6px; }
