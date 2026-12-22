@@ -7,11 +7,10 @@
 // (si no, el segundo intento sería copiar).
 // ============================================================================
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { api, ErrorApi } from '../../lib/academia/api'
-import { RUTAS, reloj } from '../../lib/academia/formato'
-import type { RespuestaIniciar, ResultadoEnvio } from '../../lib/academia/tipos'
+import { RUTAS, claseDeCuestionario, reloj, siguienteClase } from '../../lib/academia/formato'
+import type { Clase, RespuestaIniciar, ResultadoEnvio } from '../../lib/academia/tipos'
 import estilos from './academia.module.css'
 
 export default function RendirCuestionario({ cuestionarioId }: { cuestionarioId: number }) {
@@ -21,6 +20,7 @@ export default function RendirCuestionario({ cuestionarioId }: { cuestionarioId:
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [ahora, setAhora] = useState(() => Date.now())
+  const [proxima, setProxima] = useState<Clase | null>(null)
   // StrictMode monta dos veces en desarrollo: una sola apertura por visita.
   const pedido = useRef<number | null>(null)
 
@@ -60,6 +60,16 @@ export default function RendirCuestionario({ cuestionarioId }: { cuestionarioId:
     try {
       const r = await api.enviarCuestionario(datos.intento.id, respuestas)
       setResultado(r)
+      if (r.aprobado) {
+        // La próxima lección del curso (si la hay). Si falla, solo no se muestra el botón.
+        api
+          .cursos()
+          .then(({ cursos }) => {
+            const clase = claseDeCuestionario(cursos, cuestionarioId)
+            setProxima(clase ? siguienteClase(cursos, clase.id) : null)
+          })
+          .catch(() => setProxima(null))
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No se pudo enviar. Probá de nuevo.')
@@ -75,7 +85,8 @@ export default function RendirCuestionario({ cuestionarioId }: { cuestionarioId:
 
   return (
     <div className={estilos.raiz}>
-      <Link href={RUTAS.inicio} className={estilos.volver}>← Academia</Link>
+      {/* Navegación completa a propósito: vuelve siempre y el menú se recarga con los tildes al día. */}
+      <a href={RUTAS.inicio} className={estilos.volver}>← Academia</a>
       {error && <p className={estilos.textoError}>{error}</p>}
       {!datos && !error && <p className={estilos.tenue}>Abriendo el cuestionario…</p>}
       {datos && (
@@ -97,8 +108,12 @@ export default function RendirCuestionario({ cuestionarioId }: { cuestionarioId:
                   {!resultado.aprobado && (
                     <button type="button" className={estilos.boton} onClick={iniciar}>Volver a intentar</button>
                   )}
-                  <Link href={RUTAS.inicio} className={estilos.botonSecundario}>Volver a la Academia</Link>
+                  {resultado.aprobado && proxima && (
+                    <a href={RUTAS.clase(proxima.id)} className={estilos.boton}>Pasar a la próxima lección →</a>
+                  )}
+                  <a href={RUTAS.inicio} className={estilos.botonSecundario}>Volver a la Academia</a>
                 </div>
+                {resultado.aprobado && <p className={estilos.detalle}>La lección quedó tildada como aprobada.</p>}
               </div>
             </div>
           ) : (

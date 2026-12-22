@@ -38,6 +38,17 @@ export interface Clase {
   duracionS: number | null
   orden: number
   progreso: ProgresoClase
+  /** Si la clase tiene cuestionario, el tilde lo pone aprobarlo (no se toca a mano). */
+  cuestionario?: CuestionarioDeClase | null
+}
+
+export interface CuestionarioDeClase {
+  id: number
+  total: number
+  minimoCorrectas: number
+  intentos: number
+  mejor: number
+  aprobado: boolean
 }
 
 export interface ResumenCurso {

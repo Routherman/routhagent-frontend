@@ -119,15 +119,25 @@ export default function ListaCursos() {
               <ul className={estilos.listaClases}>
                 {m.clases.map((cl) => (
                   <li key={cl.id}>
-                    <label className={estilos.check} title="Marcar como vista">
-                      <input type="checkbox" checked={cl.progreso.marcada} onChange={() => void marcar(curso, cl)} />
-                    </label>
+                    {cl.cuestionario ? (
+                      // Con cuestionario, el tilde es "lección aprobada": lo pone el servidor al aprobar.
+                      <label
+                        className={estilos.check}
+                        title={cl.cuestionario.aprobado ? 'Lección aprobada' : 'Se tilda sola cuando aprobás el cuestionario'}
+                      >
+                        <input type="checkbox" checked={cl.cuestionario.aprobado} disabled readOnly />
+                      </label>
+                    ) : (
+                      <label className={estilos.check} title="Marcar como vista">
+                        <input type="checkbox" checked={cl.progreso.marcada} onChange={() => void marcar(curso, cl)} />
+                      </label>
+                    )}
                     <Link href={RUTAS.clase(cl.id)} className={estilos.nombreClase}>{cl.nombre}</Link>
                     <span className={estilos.tenue}>{cl.duracionS ? reloj(cl.duracionS) : ''}</span>
                     <span className={`${estilos.etiqueta} ${estilos[`estado_${cl.progreso.estado}`] ?? ''}`}>
                       {TEXTO_ESTADO_CLASE[cl.progreso.estado]}
                       {(() => {
-                        const q = cuestionarios.find((c) => c.claseId === cl.id)
+                        const q = cl.cuestionario ?? cuestionarios.find((c) => c.claseId === cl.id)
                         if (!q) return null
                         return (
                           <>

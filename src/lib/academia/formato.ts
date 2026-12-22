@@ -1,4 +1,4 @@
-import type { EstadoClase, EstadoPractica, NivelInteres } from './tipos'
+import type { Clase, Curso, EstadoClase, EstadoPractica, NivelInteres } from './tipos'
 
 /** Dónde viven las páginas. Si las montás en otra ruta, cambiá solo esto. */
 export const RUTAS = {
@@ -75,4 +75,24 @@ export function fechaHora(v: number | string | null | undefined): string {
   const d = new Date(v)
   if (Number.isNaN(d.getTime())) return '—'
   return `${d.toLocaleDateString('es', { day: '2-digit', month: 'short' })} ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+/** Las clases en el orden del curso (módulo y clase), con su curso. */
+function clasesEnOrden(cursos: Curso[]): Clase[] {
+  return cursos.flatMap((c) => c.modulos.flatMap((m) => m.clases))
+}
+
+/** La clase que sigue a `claseId` dentro del mismo curso, o null si es la última. */
+export function siguienteClase(cursos: Curso[], claseId: number): Clase | null {
+  for (const c of cursos) {
+    const lista = clasesEnOrden([c])
+    const i = lista.findIndex((cl) => cl.id === claseId)
+    if (i >= 0) return lista[i + 1] ?? null
+  }
+  return null
+}
+
+/** La clase a la que pertenece un cuestionario, según el catálogo. */
+export function claseDeCuestionario(cursos: Curso[], cuestionarioId: number): Clase | null {
+  return clasesEnOrden(cursos).find((cl) => cl.cuestionario?.id === cuestionarioId) ?? null
 }
