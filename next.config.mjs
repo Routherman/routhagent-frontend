@@ -1,9 +1,9 @@
-const defaultBackend = 'https://allowing-somebody-missouri-continues.trycloudflare.com';
+const defaultBackend = 'https://generic-configuration-ought-offset.trycloudflare.com';
 let BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || defaultBackend).trim().replace(/\/+$/, '');
 const isVercelBuild = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 if (
   BACKEND_URL.includes('ngrok') ||
-  (BACKEND_URL.includes('trycloudflare.com') && !BACKEND_URL.includes('allowing-somebody-missouri-continues')) ||
+  (BACKEND_URL.includes('trycloudflare.com') && !BACKEND_URL.includes('generic-configuration-ought-offset')) ||
   (isVercelBuild && (BACKEND_URL.includes('localhost') || BACKEND_URL.includes('127.0.0.1')))
 ) {
   BACKEND_URL = defaultBackend;
